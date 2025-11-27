@@ -189,6 +189,7 @@ class BlynkProtocol:
         try:
             data = self.connection.receive(256)
             if data:
+                print(f"[DEBUG] Received {len(data)} bytes")
                 self.rx_buffer.extend(data)
                 self.last_recv = current_time
                 self._process_buffer()
@@ -234,10 +235,12 @@ class BlynkProtocol:
                 
     def _process_message(self, cmd_type, msg_id, body):
         """Process received message"""
+        print(f"[DEBUG] Processing message: cmd_type={cmd_type}, msg_id={msg_id}, body_len={len(body)}")
         
         if cmd_type == BLYNK_CMD_RESPONSE:
             # Response to our command
             status = struct.unpack('!H', body)[0] if body else BLYNK_SUCCESS
+            print(f"[DEBUG] Response received: msg_id={msg_id}, status={status}")
             
             if self.state == self.STATE_CONNECTING and msg_id == 1:
                 # Login response
@@ -331,7 +334,10 @@ class BlynkProtocol:
             
     def _send_login(self):
         """Send login command"""
-        self._send_command(BLYNK_CMD_HW_LOGIN, self.auth.encode())
+        auth_bytes = self.auth.encode()
+        print(f"[DEBUG] Sending login with auth token (length: {len(auth_bytes)} bytes)")
+        print(f"[DEBUG] Login command type: {BLYNK_CMD_HW_LOGIN}")
+        self._send_command(BLYNK_CMD_HW_LOGIN, auth_bytes)
         
     def _send_ping(self):
         """Send ping (heartbeat) command"""
@@ -364,6 +370,7 @@ class BlynkProtocol:
             
             # Send message
             message = header + body
+            print(f"[DEBUG] Sending command: cmd_type={cmd_type}, msg_id={msg_id}, length={length}")
             self.connection.send(message)
             
             self.last_send = time.time()
